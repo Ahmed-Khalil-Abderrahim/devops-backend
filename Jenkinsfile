@@ -110,7 +110,7 @@ EOF
 
                     pkill -f "backend-1.0.0.jar" || true
                     nohup java -jar "$JAR_PATH" \
-                      --spring.jpa.hibernate.ddl-auto=update \
+                      --spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration,org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration,org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration \
                       > springboot.log 2>&1 &
 
                     echo "Waiting for port 8080..."
@@ -134,5 +134,6 @@ EOF
                     curl -i -s http://localhost:8080/api/entreprises || curl -i -s http://localhost:8080/
                 '''
             }
-        }    }
+        }
+    }
 }
