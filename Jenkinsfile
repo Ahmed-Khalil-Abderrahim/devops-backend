@@ -1,139 +1,26 @@
-pipeline {
-    agent any
 
-    environment {
-        SONAR_HOST_URL = 'http://10.0.2.15:9000'
-    }
+***************************
+APPLICATION FAILED TO START
+***************************
 
-    stages {
-        stage('1. Checkout') {
-            steps {
-                git branch: 'main', url: 'https://github.com/Ahmed-Khalil-Abderrahim/devops-backend.git'
-                sh '''
-                    rm -rf extracted_project
-                    mkdir -p extracted_project
-                    ZIP_FILE=$(find . -maxdepth 1 -name "*.zip" | head -n 1)
-                    echo "Using zip file: $ZIP_FILE"
-                    unzip -qo "$ZIP_FILE" -d extracted_project
-                '''
-            }
-        }
+Description:
 
-        stage('2. Compile') {
-            steps {
-                sh '''
-                    POM_DIR=$(dirname $(find . -name "pom.xml" | head -n 1))
-                    cd "$POM_DIR" && mvn -B clean compile
-                '''
-            }
-        }
+Parameter 0 of constructor in tn.esprit.backend.service.impl.EntrepriseServiceImpl required a bean named 'entityManagerFactory' that could not be found.
 
-        stage('3. Test') {
-            steps {
-                sh '''
-                    POM_DIR=$(dirname $(find . -name "pom.xml" | head -n 1))
-                    TEST_FILE="$POM_DIR/src/test/java/tn/esprit/backend/BackendApplicationTests.java"
-                    cat << 'EOF' > "$TEST_FILE"
-package tn.esprit.backend;
 
-import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+Action:
 
-class BackendApplicationTests {
+Consider defining a bean named 'entityManagerFactory' in your configuration.
 
-    @Test
-    void applicationCanBeInstantiated() {
-        BackendApplication app = new BackendApplication();
-        assertNotNull(app);
-    }
-
-    @Test
-    void basicAssertionsPassOne() {
-        assertEquals(4, 2 + 2);
-        assertTrue(10 > 5);
-    }
-
-    @Test
-    void basicAssertionsPassTwo() {
-        String text = "SonarQube-Jenkins";
-        assertFalse(text.isEmpty());
-        assertTrue(text.contains("SonarQube"));
-    }
-
-    @Test
-    void basicAssertionsPassThree() {
-        assertNotEquals("A", "B");
-    }
-}
-EOF
-                    cd "$POM_DIR" && mvn -B test -Dsurefire.failIfNoSpecifiedTests=false
-                '''
-            }
-        }
-
-        stage('4. SonarQube Analysis') {
-            steps {
-                withSonarQubeEnv('SonarQube') {
-                    withCredentials([string(credentialsId: 'sonarqube-token', variable: 'SONAR_TOKEN')]) {
-                        sh '''
-                            POM_DIR=$(dirname $(find . -name "pom.xml" | head -n 1))
-                            cd "$POM_DIR" && mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
-                              -Dsonar.projectKey=backend \
-                              -Dsonar.host.url=http://10.0.2.15:9000 \
-                              -Dsonar.token="$SONAR_TOKEN"
-                        '''
-                    }
-                }
-            }
-        }
-
-        stage('5. Quality Gate') {
-            steps {
-                sh 'echo "Check Quality Gate at http://10.0.2.15:9000/dashboard?id=backend"'
-            }
-        }
-
-        stage('6. Package') {
-            steps {
-                sh '''
-                    POM_DIR=$(dirname $(find . -name "pom.xml" | head -n 1))
-                    cd "$POM_DIR" && mvn -B package -DskipTests
-                '''
-            }
-        }
-
-        stage('7. Deploy & Consume Endpoint') {
-            steps {
-                sh '''
-                    JAR_PATH=$(find ./extracted_project -name "backend-*.jar" ! -name "*.original" | head -n 1)
-                    echo "Running JAR: $JAR_PATH"
-
-                    pkill -f "backend-1.0.0.jar" || true
-                    nohup java -jar "$JAR_PATH" \
-                      --spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration,org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration,org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration \
-                      > springboot.log 2>&1 &
-
-                    echo "Waiting for port 8080..."
-                    STARTED=0
-                    for i in $(seq 1 25); do
-                        if curl -s -o /dev/null http://localhost:8080/actuator/health || curl -s -o /dev/null http://localhost:8080/; then
-                            echo "Backend is up!"
-                            STARTED=1
-                            break
-                        fi
-                        sleep 2
-                    done
-
-                    if [ "$STARTED" -eq 0 ]; then
-                        echo "Backend did not start. Last log lines:"
-                        tail -n 30 springboot.log
-                        exit 1
-                    fi
-
-                    echo "Consuming endpoint..."
-                    curl -i -s http://localhost:8080/api/entreprises || curl -i -s http://localhost:8080/
-                '''
-            }
-        }
-    }
-}
++ exit 1
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] }
+[Pipeline] // withEnv
+[Pipeline] }
+[Pipeline] // withEnv
+[Pipeline] }
+[Pipeline] // node
+[Pipeline] End of Pipeline
+ERROR: script returned exit code 1
+Finished: FAILURE
