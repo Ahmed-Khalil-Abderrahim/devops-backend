@@ -12,9 +12,12 @@ pipeline {
                 sh '''
                     rm -rf extracted_project
                     mkdir -p extracted_project
-                    unzip -qo "devops-backend-main (4).zip" -d extracted_project
+                    ZIP_FILE=$(find . -maxdepth 1 -name "*.zip" | head -n 1)
+                    echo "Using zip file: $ZIP_FILE"
+                    unzip -qo "$ZIP_FILE" -d extracted_project
                 '''
             }
+        }
         }
 
         stage('2. Compile') {
