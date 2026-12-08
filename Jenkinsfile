@@ -105,80 +105,21 @@ EOF
         stage('7. Deploy & Consume Endpoint') {
             steps {
                 sh '''
-                    set -e
                     JAR_PATH=$(find ./extracted_project -name "backend-*.jar" ! -name "*.original" | head -n 1)
-                    echo "Deploying JAR: $JAR_PATH"
+                    echo "Running JAR: $JAR_PATH"
 
-                    cat << EOF > docker-compose.yml
-version: "3.8"
+                    pkill -f "backend-1.0.0.jar" || true
+                    nohup java -jar "$JAR_PATH" \
+                      --spring.jpa.hibernate.ddl-auto=update \
+                      > springboot.log 2>&1 &
 
-services:
-  mysql-db:
-    image: mysql:8.0
-    container_name: backend-mysql
-    restart: unless-stopped
-    environment:
-      MYSQL_ROOT_PASSWORD: rootpassword
-      MYSQL_DATABASE: esprit_db
-      MYSQL_USER: springuser
-      MYSQL_PASSWORD: springpassword
-    ports:
-      - "3306:3306"
-    volumes:
-      - mysql_data:/var/lib/mysql
-    networks:
-      - app-network
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-prootpassword"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-  spring-backend:
-    image: eclipse-temurin:17-jdk-jammy
-    container_name: springboot-backend
-    restart: unless-stopped
-    depends_on:
-      mysql-db:
-        condition: service_healthy
-    ports:
-      - "8080:8080"
-    environment:
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-db:3306/esprit_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: springuser
-      SPRING_DATASOURCE_PASSWORD: springpassword
-      SPRING_JPA_HIBERNATE_DDL_AUTO: update
-    volumes:
-      - ${PWD}/${JAR_PATH#./}:/app/app.jar
-    working_dir: /app
-    command: ["java", "-jar", "/app/app.jar"]
-    networks:
-      - app-network
-
-volumes:
-  mysql_data:
-
-networks:
-  app-network:
-    driver: bridge
-EOF
-
-                    if command -v docker-compose >/dev/null 2>&1; then
-                        COMPOSE_CMD="docker-compose"
-                    else
-                        COMPOSE_CMD="docker compose"
-                    fi
-
-                    $COMPOSE_CMD down --remove-orphans || true
-                    $COMPOSE_CMD up -d
-
-                    echo "Waiting for backend on port 8080..."
-                    for i in $(seq 1 30); do
+                    echo "Waiting for port 8080..."
+                    for i in $(seq 1 20); do
                         if curl -s -o /dev/null http://localhost:8080/actuator/health || curl -s -o /dev/null http://localhost:8080/; then
-                            echo "Backend is reachable!"
+                            echo "Backend is up!"
                             break
                         fi
-                        sleep 3
+                        sleep 2
                     done
 
                     echo "Consuming endpoint..."
