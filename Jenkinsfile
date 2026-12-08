@@ -1,4 +1,3 @@
-
 pipeline {
     agent any
 
@@ -6,23 +5,38 @@ pipeline {
         stage('1. Checkout') {
             steps {
                 git branch: 'main', url: 'https://github.com/Ahmed-Khalil-Abderrahim/devops-backend.git'
+                sh '''
+                    for z in *.zip; do
+                        [ -e "$z" ] && unzip -qo "$z" -d extracted_project
+                    done
+                    ls -la
+                '''
             }
         }
         stage('2. Compile') {
             steps {
-                sh 'mvn -B clean compile'
+                sh '''
+                    POM_DIR=$(dirname $(find . -name "pom.xml" | head -n 1))
+                    cd "$POM_DIR" && mvn -B clean compile
+                '''
             }
         }
         stage('3. Test') {
             steps {
-                sh 'mvn -B test'
+                sh '''
+                    POM_DIR=$(dirname $(find . -name "pom.xml" | head -n 1))
+                    cd "$POM_DIR" && mvn -B test
+                '''
             }
         }
         stage('4. SonarQube Analysis') {
             steps {
                 withSonarQubeEnv('SonarQube') {
                     withCredentials([string(credentialsId: 'sonarqube-token', variable: 'SONAR_TOKEN')]) {
-                        sh 'mvn -B sonar:sonar -Dsonar.token=$SONAR_TOKEN'
+                        sh '''
+                            POM_DIR=$(dirname $(find . -name "pom.xml" | head -n 1))
+                            cd "$POM_DIR" && mvn -B sonar:sonar -Dsonar.token=$SONAR_TOKEN
+                        '''
                     }
                 }
             }
@@ -36,7 +50,10 @@ pipeline {
         }
         stage('6. Package') {
             steps {
-                sh 'mvn -B package -DskipTests'
+                sh '''
+                    POM_DIR=$(dirname $(find . -name "pom.xml" | head -n 1))
+                    cd "$POM_DIR" && mvn -B package -DskipTests
+                '''
             }
         }
     }
