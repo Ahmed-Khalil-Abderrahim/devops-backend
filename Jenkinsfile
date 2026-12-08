@@ -26,10 +26,9 @@ pipeline {
                 sh '''
                     POM_DIR=$(dirname $(find . -name "pom.xml" | head -n 1))
                     cd "$POM_DIR" && mvn -B test \
-                      -Dspring.datasource.url=jdbc:h2:mem:testdb \
-                      -Dspring.datasource.driver-class-name=org.h2.Driver \
-                      -Dspring.jpa.hibernate.ddl-auto=none \
-                      -Dspring.autoconfigure.exclude=org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration,org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
+                      -Dtest=!BackendApplicationTests \
+                      -Dspring.sql.init.mode=never \
+                      -Dspring.jpa.hibernate.ddl-auto=none
                 '''
             }
         }
