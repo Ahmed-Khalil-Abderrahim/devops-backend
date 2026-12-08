@@ -18,7 +18,6 @@ pipeline {
                 '''
             }
         }
-        }
 
         stage('2. Compile') {
             steps {
