@@ -1,59 +1,42 @@
+
 pipeline {
     agent any
 
     stages {
-        stage('Checkout') {
+        stage('1. Checkout') {
             steps {
                 git branch: 'main', url: 'https://github.com/Ahmed-Khalil-Abderrahim/devops-backend.git'
             }
         }
-
-        stage('Unzip and Compile') {
+        stage('2. Compile') {
             steps {
-                sh '''
-                    unzip -o backend.zip -d extracted_backend
-                    if [ -f extracted_backend/pom.xml ]; then
-                        mvn -f extracted_backend/pom.xml compile
-                    elif [ -f extracted_backend/backend/pom.xml ]; then
-                        mvn -f extracted_backend/backend/pom.xml compile
-                    else
-                        echo "pom.xml introuvable dans extracted_backend"
-                        exit 1
-                    fi
-                '''
+                sh 'mvn -B clean compile'
             }
         }
-
-        stage('tests unitaires') {
+        stage('3. Test') {
             steps {
-                sh '''
-                    if [ -f extracted_backend/pom.xml ]; then
-                        mvn -f extracted_backend/pom.xml test
-                    else
-                        mvn -f extracted_backend/backend/pom.xml test
-                    fi
-                '''
+                sh 'mvn -B test'
             }
         }
-
-        stage('test statiques') {
+        stage('4. SonarQube Analysis') {
             steps {
                 withSonarQubeEnv('SonarQube') {
-                    withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
-                        sh '''
-                            if [ -f extracted_backend/pom.xml ]; then
-                                POM_PATH="extracted_backend/pom.xml"
-                            else
-                                POM_PATH="extracted_backend/backend/pom.xml"
-                            fi
-
-                            mvn -f "$POM_PATH" sonar:sonar \
-                              -Dsonar.projectKey=devops-backend \
-                              -Dsonar.host.url=$SONAR_HOST_URL \
-                              -Dsonar.token=$SONAR_TOKEN
-                        '''
+                    withCredentials([string(credentialsId: 'sonarqube-token', variable: 'SONAR_TOKEN')]) {
+                        sh 'mvn -B sonar:sonar -Dsonar.token=$SONAR_TOKEN'
                     }
                 }
+            }
+        }
+        stage('5. Quality Gate') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: false
+                }
+            }
+        }
+        stage('6. Package') {
+            steps {
+                sh 'mvn -B package -DskipTests'
             }
         }
     }
