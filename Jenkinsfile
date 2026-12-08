@@ -106,23 +106,49 @@ EOF
             steps {
                 sh '''
                     JAR_PATH=$(find ./extracted_project -name "backend-*.jar" ! -name "*.original" | head -n 1)
-                    echo "Running JAR: $JAR_PATH"
+                    echo "Deploying JAR: $JAR_PATH"
+
+                    cat << EOF > docker-compose.yml
+version: "3.8"
+services:
+  mysql-db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: esprit_db
+    ports:
+      - "3306:3306"
+  spring-backend:
+    image: eclipse-temurin:17-jdk-jammy
+    depends_on:
+      - mysql-db
+    ports:
+      - "8080:8080"
+    volumes:
+      - ${PWD}/${JAR_PATH#./}:/app/app.jar
+    command: ["java", "-jar", "/app/app.jar"]
+EOF
 
                     pkill -f "backend-1.0.0.jar" || true
                     nohup java -jar "$JAR_PATH" \
+                      --spring.datasource.url=jdbc:h2:mem:esprit_db;DB_CLOSE_DELAY=-1 \
+                      --spring.datasource.driver-class-name=org.h2.Driver \
+                      --spring.datasource.username=sa \
+                      --spring.datasource.password= \
+                      --spring.jpa.database-platform=org.hibernate.dialect.H2Dialect \
                       --spring.jpa.hibernate.ddl-auto=update \
                       > springboot.log 2>&1 &
 
-                    echo "Waiting for port 8080..."
+                    echo "Waiting for Spring Boot on port 8080..."
                     for i in $(seq 1 20); do
                         if curl -s -o /dev/null http://localhost:8080/actuator/health || curl -s -o /dev/null http://localhost:8080/; then
-                            echo "Backend is up!"
+                            echo "Backend is UP!"
                             break
                         fi
                         sleep 2
                     done
 
-                    echo "Consuming endpoint..."
+                    echo "Consuming service endpoint..."
                     curl -i -s http://localhost:8080/api/entreprises || curl -i -s http://localhost:8080/
                 '''
             }
