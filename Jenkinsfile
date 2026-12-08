@@ -27,6 +27,7 @@ pipeline {
                     POM_DIR=$(dirname $(find . -name "pom.xml" | head -n 1))
                     cd "$POM_DIR" && mvn -B test \
                       -Dtest=!BackendApplicationTests \
+                      -Dsurefire.failIfNoSpecifiedTests=false \
                       -Dspring.sql.init.mode=never \
                       -Dspring.jpa.hibernate.ddl-auto=none
                 '''
