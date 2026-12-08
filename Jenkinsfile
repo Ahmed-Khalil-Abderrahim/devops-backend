@@ -39,7 +39,10 @@ pipeline {
                     withCredentials([string(credentialsId: 'sonarqube-token', variable: 'SONAR_TOKEN')]) {
                         sh '''
                             POM_DIR=$(dirname $(find . -name "pom.xml" | head -n 1))
-                            cd "$POM_DIR" && mvn -B sonar:sonar -Dsonar.token=$SONAR_TOKEN
+                            cd "$POM_DIR" && mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+                              -Dsonar.projectKey=backend \
+                              -Dsonar.host.url=http://10.0.2.15:9000 \
+                              -Dsonar.token=$SONAR_TOKEN
                         '''
                     }
                 }
